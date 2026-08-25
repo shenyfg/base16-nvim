@@ -223,15 +223,16 @@ function M.setup(colors, config)
 
     -- Diff highlighting (Claude code style)
     local black = "#000000"
-    local diff_add_bg = "#7ad177"
-    local diff_delete_bg = "#f1a3ab"
+    local diff_fg = M.colors.base05
+    local diff_add_bg = "#29452f"
+    local diff_delete_bg = "#4a2b32"
     local diff_text_bg = "#468f42"
     local diff_meta_fg = "#c8c5b9"
 
-    hi.DiffAdd                            = { guifg = black, guibg = diff_add_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
-    hi.DiffChange                         = { guifg = black, guibg = M.colors.base01, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
-    hi.DiffDelete                         = { guifg = black, guibg = diff_delete_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
-    hi.DiffText                           = { guifg = black, guibg = diff_text_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm01 }
+    hi.DiffAdd                            = { guifg = diff_fg, guibg = diff_add_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
+    hi.DiffChange                         = { guifg = diff_fg, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
+    hi.DiffDelete                         = { guifg = diff_fg, guibg = diff_delete_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
+    hi.DiffText                           = { guifg = diff_fg, guibg = diff_text_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm01 }
     hi.DiffAdded                          = 'DiffAdd'
     -- ft=diff syntax 高亮组（snacks picker preview 使用）
     hi.diffFile                           = { guifg = diff_meta_fg, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = nil }
