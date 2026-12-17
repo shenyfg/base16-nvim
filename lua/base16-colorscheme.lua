@@ -44,12 +44,90 @@ local function rgb_to_hex(r, g, b)
 end
 
 local function darken(hex, pct)
-    pct = 1 - pct
     local r, g, b = hex_to_rgb(string.sub(hex, 2))
-    r = math.floor(r * pct)
-    g = math.floor(g * pct)
-    b = math.floor(b * pct)
+    local br, bg, bb = hex_to_rgb(string.sub(M.colors.base00, 2))
+    r = math.floor(r + (br - r) * pct)
+    g = math.floor(g + (bg - g) * pct)
+    b = math.floor(b + (bb - b) * pct)
     return string.format("#%s", rgb_to_hex(r, g, b))
+end
+
+-- Fork-specific diff and Git colors. They are applied after the upstream
+-- groups, so upstream merges only need to keep the single call in setup().
+local function override_diff_highlights(hi)
+    -- Shared diff palette for Snacks previews, native diff, Diffview and Gitsigns.
+    local diff_fg = M.colors.base05
+    local diff_add_bg = "#29452f"
+    local diff_delete_bg = "#4a2b32"
+    local diff_text_bg = "#468f42"
+    local diff_meta_fg = "#c8c5b9"
+
+    -- Brighter Git markers are limited to the editor's number column.
+    local diff_nr_fg = "#000000"
+    local diff_add_nr_bg = "#468f42"
+    local diff_change_nr_bg = "#29452f"
+    local diff_delete_nr_bg = "#a85f68"
+
+    -- Only set backgrounds so code retains its syntax and semantic colors.
+    hi.DiffAdd                            = { guifg = nil, guibg = diff_add_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
+    hi.DiffChange                         = { guifg = nil, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
+    hi.DiffDelete                         = { guifg = nil, guibg = diff_delete_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
+    hi.DiffText                           = { guifg = nil, guibg = diff_text_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm01 }
+    hi.DiffTextAdd                        = 'DiffText'
+    -- Snacks uses this group for unchanged context, not modified lines.
+    hi.SnacksDiffContext                  = 'Normal'
+    hi.DiffAdded                          = 'DiffAdd'
+    hi.DiffChanged                        = 'DiffChange'
+    -- ft=diff syntax groups (used by Snacks picker previews).
+    hi.diffFile                           = { guifg = diff_meta_fg, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = nil }
+    hi.diffOldFile                        = { guifg = diff_meta_fg, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = nil }
+    hi.diffNewFile                        = { guifg = diff_meta_fg, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = nil }
+    hi.DiffLine                           = { guifg = diff_meta_fg, guibg = M.colors.base01, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm01 }
+    hi.DiffRemoved                        = 'DiffDelete'
+    hi['@punctuation.special.diff']       = 'diffNewFile'
+    hi['@string.special.path.diff']       = 'diffNewFile'
+
+    if M.config.diffview then
+        hi.DiffviewDiffAdd                = 'DiffAdd'
+        hi.DiffviewDiffChange             = 'DiffChange'
+        hi.DiffviewDiffText               = 'DiffText'
+        hi.DiffviewDiffAddAsDelete        = 'DiffDelete'
+        -- Missing-line filler stays muted; actual deleted code uses DiffDelete.
+        hi.DiffviewDiffDelete             = { guifg = M.colors.base03, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm03, ctermbg = M.colors.cterm00 }
+    end
+
+    -- GitGutter signs and line backgrounds share the preview palette.
+    hi.GitGutterAdd                       = { guifg = diff_fg, guibg = diff_add_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
+    hi.GitGutterChange                    = { guifg = diff_fg, guibg = diff_text_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm01 }
+    hi.GitGutterDelete                    = { guifg = diff_fg, guibg = diff_delete_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
+    hi.GitGutterChangeDelete              = 'GitGutterChange'
+    hi.GitGutterAddLineNr                 = { guifg = diff_nr_fg, guibg = diff_add_nr_bg, ctermfg = 0, ctermbg = M.colors.cterm00 }
+    hi.GitGutterChangeLineNr              = { guifg = diff_nr_fg, guibg = diff_change_nr_bg, ctermfg = 0, ctermbg = M.colors.cterm00 }
+    hi.GitGutterDeleteLineNr              = { guifg = diff_nr_fg, guibg = diff_delete_nr_bg, ctermfg = 0, ctermbg = M.colors.cterm00 }
+    hi.GitGutterAddLine                   = 'DiffAdd'
+    hi.GitGutterChangeLine                = 'DiffChange'
+    hi.GitGutterDeleteLine                = 'DiffDelete'
+    hi.GitGutterChangeDeleteLine          = 'DiffChange'
+
+    -- Define these before Gitsigns loads, including its word-diff previews.
+    hi.GitSignsAdd                        = 'GitGutterAdd'
+    hi.GitSignsChange                     = 'GitGutterChange'
+    hi.GitSignsDelete                     = 'GitGutterDelete'
+    hi.GitSignsAddNr                      = 'GitGutterAddLineNr'
+    hi.GitSignsChangeNr                   = 'GitGutterChangeLineNr'
+    hi.GitSignsDeleteNr                   = 'GitGutterDeleteLineNr'
+    hi.GitSignsAddLn                      = 'DiffAdd'
+    hi.GitSignsChangeLn                   = 'DiffChange'
+    hi.GitSignsAddPreview                 = 'DiffAdd'
+    hi.GitSignsDeletePreview              = 'DiffDelete'
+    hi.GitSignsDeleteVirtLn               = 'DiffDelete'
+    hi.GitSignsAddInline                  = 'DiffTextAdd'
+    hi.GitSignsChangeInline               = 'DiffText'
+    hi.GitSignsDeleteInline               = { guibg = diff_delete_bg, gui = 'underline', ctermbg = M.colors.cterm00 }
+    hi.GitSignsAddLnInline                = 'GitSignsAddInline'
+    hi.GitSignsChangeLnInline             = 'GitSignsChangeInline'
+    hi.GitSignsDeleteLnInline             = 'GitSignsDeleteInline'
+    hi.GitSignsDeleteVirtLnInLine         = 'GitSignsDeleteInline'
 end
 
 -- This is a bit of syntactic sugar for creating highlight groups.
@@ -97,6 +175,7 @@ function M.with_config(config)
         notify = true,
         ts_rainbow = true,
         cmp = true,
+        blink = true,
         illuminate = true,
         lsp_semantic = true,
         mini_completion = true,
@@ -136,7 +215,7 @@ function M.setup(colors, config)
 
     -- BASE16_THEME in a tmux session cannot be trusted because of how envs in tmux panes work.
     local base16_colorscheme = nil
-    if vim.env.TMUX == nil and vim.env.BASE16_THEME ~= nil then
+    if colors == nil and vim.env.TMUX == nil and vim.env.BASE16_THEME ~= nil then
         -- Only trust BASE16_THEME if not inside a tmux pane:
         base16_colorscheme = M.colorschemes[vim.env.BASE16_THEME]
     end
@@ -160,6 +239,7 @@ function M.setup(colors, config)
     hi.MatchParen                         = { guifg = nil, guibg = M.colors.base03, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm03 }
     hi.ModeMsg                            = { guifg = M.colors.base0B, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0B, ctermbg = nil }
     hi.MoreMsg                            = { guifg = M.colors.base0B, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0B, ctermbg = nil }
+    hi.OkMsg                              = { guifg = M.colors.base0B, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0B, ctermbg = nil }
     hi.Question                           = { guifg = M.colors.base0D, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0D, ctermbg = nil }
     hi.Search                             = { guifg = M.colors.base01, guibg = M.colors.base0A, gui = nil, guisp = nil, ctermfg = M.colors.cterm01, ctermbg = M.colors.cterm0A }
     hi.Substitute                         = { guifg = M.colors.base01, guibg = M.colors.base0A, gui = 'none', guisp = nil, ctermfg = M.colors.cterm01, ctermbg = M.colors.cterm0A }
@@ -221,34 +301,23 @@ function M.setup(colors, config)
     hi.Type                               = { guifg = M.colors.base0A, guibg = nil, gui = 'none', guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
     hi.Typedef                            = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
 
-    -- Shared diff palette for Snacks previews, native diff, Diffview and Gitsigns.
-    local diff_fg = M.colors.base05
-    local diff_add_bg = "#29452f"
-    local diff_delete_bg = "#4a2b32"
-    local diff_text_bg = "#468f42"
-    local diff_meta_fg = "#c8c5b9"
+    -- Diff highlighting (GitHub-like style with subtle backgrounds)
+    local diff_add_bg = hex_re:match_str(M.colors.base0B) and hex_re:match_str(M.colors.base00) and darken(M.colors.base0B, 0.85) or M.colors.base00
+    local diff_delete_bg = hex_re:match_str(M.colors.base08) and hex_re:match_str(M.colors.base00) and darken(M.colors.base08, 0.9) or M.colors.base00
+    local diff_change_bg = hex_re:match_str(M.colors.base09) and hex_re:match_str(M.colors.base00) and darken(M.colors.base01, 0.2) or M.colors.base01
+    local diff_text_bg = hex_re:match_str(M.colors.base0B) and hex_re:match_str(M.colors.base00) and darken(M.colors.base09, 0.8) or M.colors.base01
+    local diff_text_add_bg = hex_re:match_str(M.colors.base0B) and hex_re:match_str(M.colors.base00) and darken(M.colors.base0B, 0.9) or M.colors.base01
 
-    -- Brighter Git markers are limited to the editor's number column.
-    local diff_add_nr_bg = "#468f42"
-    local diff_change_nr_bg = "#29452f"
-    local diff_delete_nr_bg = "#a85f68"
-
-    -- Only set backgrounds so code retains its syntax and semantic colors.
     hi.DiffAdd                            = { guifg = nil, guibg = diff_add_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
-    hi.DiffChange                         = { guifg = nil, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
+    hi.DiffChange                         = { guifg = nil, guibg = diff_change_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
     hi.DiffDelete                         = { guifg = nil, guibg = diff_delete_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm00 }
     hi.DiffText                           = { guifg = nil, guibg = diff_text_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm01 }
-    hi.DiffTextAdd                        = 'DiffText'
-    -- Snacks uses this group for unchanged context, not modified lines.
-    hi.SnacksDiffContext                  = 'Normal'
-    hi.DiffAdded                          = 'DiffAdd'
-    hi.DiffChanged                        = 'DiffChange'
-    -- ft=diff syntax 高亮组（snacks picker preview 使用）
-    hi.diffFile                           = { guifg = diff_meta_fg, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = nil }
-    hi.diffOldFile                        = { guifg = diff_meta_fg, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = nil }
-    hi.diffNewFile                        = { guifg = diff_meta_fg, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = nil, ctermbg = nil }
-    hi.DiffLine                           = { guifg = diff_meta_fg, guibg = M.colors.base01, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm01 }
-    hi.DiffRemoved                        = 'DiffDelete'
+    hi.DiffTextAdd                        = { guifg = nil, guibg = diff_text_add_bg, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm01 }
+    hi.DiffAdded                          = { guifg = M.colors.base0B, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm0B, ctermbg = M.colors.cterm00 }
+    hi.DiffFile                           = { guifg = M.colors.base08, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = M.colors.cterm00 }
+    hi.DiffNewFile                        = { guifg = M.colors.base0B, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm0B, ctermbg = M.colors.cterm00 }
+    hi.DiffLine                           = { guifg = M.colors.base0D, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm0D, ctermbg = M.colors.cterm00 }
+    hi.DiffRemoved                        = { guifg = M.colors.base08, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = M.colors.cterm00 }
 
     -- Diffview.nvim highlighting
     if M.config.diffview then
@@ -280,11 +349,8 @@ function M.setup(colors, config)
         hi.DiffviewStatusUnknown          = { guifg = M.colors.base08, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = nil }
         hi.DiffviewStatusUnmerged         = { guifg = M.colors.base0E, guibg = nil, gui = 'bold', guisp = nil, ctermfg = M.colors.cterm0E, ctermbg = nil }
 
-        hi.DiffviewDiffAdd                = 'DiffAdd'
-        hi.DiffviewDiffChange             = 'DiffChange'
-        hi.DiffviewDiffText               = 'DiffText'
-        hi.DiffviewDiffAddAsDelete        = 'DiffDelete'
-        -- Missing-line filler stays muted; actual deleted code uses DiffDelete.
+        -- Reference highlighting for better GitHub-like diff appearance
+        hi.DiffviewDiffAddAsDelete        = { guifg = M.colors.base08, guibg = diff_delete_bg, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = M.colors.cterm00 }
         hi.DiffviewDiffDelete             = { guifg = M.colors.base03, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm03, ctermbg = M.colors.cterm00 }
     end
 
@@ -305,38 +371,11 @@ function M.setup(colors, config)
     hi.gitcommitDiscardedFile             = { guifg = M.colors.base08, guibg = nil, gui = 'bold', guisp = nil, ctermfg = M.colors.cterm08, ctermbg = nil }
     hi.gitcommitSelectedFile              = { guifg = M.colors.base0B, guibg = nil, gui = 'bold', guisp = nil, ctermfg = M.colors.cterm0B, ctermbg = nil }
 
-    -- GitGutter signs and line backgrounds share the preview palette.
-    hi.GitGutterAdd                       = { guifg = diff_fg, guibg = diff_add_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
-    hi.GitGutterChange                    = { guifg = diff_fg, guibg = diff_text_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm01 }
-    hi.GitGutterDelete                    = { guifg = diff_fg, guibg = diff_delete_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
-    hi.GitGutterChangeDelete              = 'GitGutterChange'
-    hi.GitGutterAddLineNr                 = { guifg = diff_fg, guibg = diff_add_nr_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
-    hi.GitGutterChangeLineNr              = { guifg = diff_fg, guibg = diff_change_nr_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
-    hi.GitGutterDeleteLineNr              = { guifg = diff_fg, guibg = diff_delete_nr_bg, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
-    hi.GitGutterAddLine                   = 'DiffAdd'
-    hi.GitGutterChangeLine                = 'DiffChange'
-    hi.GitGutterDeleteLine                = 'DiffDelete'
-    hi.GitGutterChangeDeleteLine          = 'DiffChange'
-
-    -- Define these before Gitsigns loads, including its word-diff previews.
-    hi.GitSignsAdd                       = 'GitGutterAdd'
-    hi.GitSignsChange                    = 'GitGutterChange'
-    hi.GitSignsDelete                    = 'GitGutterDelete'
-    hi.GitSignsAddNr                     = 'GitGutterAddLineNr'
-    hi.GitSignsChangeNr                  = 'GitGutterChangeLineNr'
-    hi.GitSignsDeleteNr                  = 'GitGutterDeleteLineNr'
-    hi.GitSignsAddLn                     = 'DiffAdd'
-    hi.GitSignsChangeLn                  = 'DiffChange'
-    hi.GitSignsAddPreview                = 'DiffAdd'
-    hi.GitSignsDeletePreview             = 'DiffDelete'
-    hi.GitSignsDeleteVirtLn              = 'DiffDelete'
-    hi.GitSignsAddInline                 = 'DiffTextAdd'
-    hi.GitSignsChangeInline              = 'DiffText'
-    hi.GitSignsDeleteInline              = { guibg = diff_delete_bg, gui = 'underline', ctermbg = M.colors.cterm00 }
-    hi.GitSignsAddLnInline               = 'GitSignsAddInline'
-    hi.GitSignsChangeLnInline            = 'GitSignsChangeInline'
-    hi.GitSignsDeleteLnInline            = 'GitSignsDeleteInline'
-    hi.GitSignsDeleteVirtLnInLine         = 'GitSignsDeleteInline'
+    -- GitGutter highlighting
+    hi.GitGutterAdd                       = { guifg = M.colors.base0B, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm0B, ctermbg = M.colors.cterm00 }
+    hi.GitGutterChange                    = { guifg = M.colors.base0D, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm0D, ctermbg = M.colors.cterm00 }
+    hi.GitGutterDelete                    = { guifg = M.colors.base08, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = M.colors.cterm00 }
+    hi.GitGutterChangeDelete              = { guifg = M.colors.base0E, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm0E, ctermbg = M.colors.cterm00 }
 
     -- Spelling highlighting
     hi.SpellBad                           = { guifg = nil, guibg = nil, gui = 'undercurl', guisp = M.colors.base08, ctermfg = nil, ctermbg = nil }
@@ -509,8 +548,6 @@ function M.setup(colors, config)
         hi['@diff.plus']                = '@text.diff.add'
         hi['@diff.minus']               = '@text.diff.delete'
         hi['@diff.delta']               = 'DiffChange'
-        hi['@punctuation.special.diff'] = 'diffNewFile'
-        hi['@string.special.path.diff'] = 'diffNewFile'
         hi['@string.special.url']       = '@text.uri'
         hi['@keyword.directive']        = '@preproc'
         hi['@keyword.directive.define'] = '@define'
@@ -660,6 +697,50 @@ function M.setup(colors, config)
         hi.CmpItemKindOperator      = { guifg = M.colors.base05, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = nil }
         hi.CmpItemKindSnippet       = { guifg = M.colors.base04, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm04, ctermbg = nil }
     end
+    if M.config.blink then
+        hi.BlinkCmpMenu                         = { guifg = M.colors.base05, guibg = M.colors.base01, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm01 }
+        hi.BlinkCmpMenuBorder                   = { guifg = M.colors.base05, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
+        hi.BlinkCmpMenuSelection                = { guifg = M.colors.base05, guibg = M.colors.base02, gui = 'bold', guisp = nil, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm02 }
+        hi.BlinkCmpScrollBarThumb               = { guifg = nil, guibg = M.colors.base03, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm03 }
+        hi.BlinkCmpScrollBarGutter              = { guifg = nil, guibg = M.colors.base01, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm01 }
+        hi.BlinkCmpLabel                        = { guifg = M.colors.base05, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = nil }
+        hi.BlinkCmpLabelDeprecated              = { guifg = M.colors.base03, guibg = nil, gui = 'strikethrough', guisp = nil, ctermfg = M.colors.cterm03, ctermbg = nil }
+        hi.BlinkCmpLabelMatch                   = { guifg = M.colors.base0D, guibg = nil, gui = 'bold', guisp = nil, ctermfg = M.colors.cterm0D, ctermbg = nil }
+        hi.BlinkCmpLabelDetail                  = { guifg = M.colors.base04, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm04, ctermbg = nil }
+        hi.BlinkCmpLabelDescription             = { guifg = M.colors.base04, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm04, ctermbg = nil }
+        hi.BlinkCmpKind                         = { guifg = M.colors.base05, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = nil }
+        hi.BlinkCmpKindKeyword                  = { guifg = M.colors.base0E, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0E, ctermbg = nil }
+        hi.BlinkCmpKindVariable                 = { guifg = M.colors.base08, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = nil }
+        hi.BlinkCmpKindConstant                 = { guifg = M.colors.base09, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm09, ctermbg = nil }
+        hi.BlinkCmpKindReference                = { guifg = M.colors.base08, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = nil }
+        hi.BlinkCmpKindValue                    = { guifg = M.colors.base09, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm09, ctermbg = nil }
+        hi.BlinkCmpKindFunction                 = { guifg = M.colors.base0D, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0D, ctermbg = nil }
+        hi.BlinkCmpKindMethod                   = { guifg = M.colors.base0D, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0D, ctermbg = nil }
+        hi.BlinkCmpKindConstructor              = { guifg = M.colors.base0D, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0D, ctermbg = nil }
+        hi.BlinkCmpKindClass                    = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
+        hi.BlinkCmpKindInterface                = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
+        hi.BlinkCmpKindStruct                   = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
+        hi.BlinkCmpKindEvent                    = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
+        hi.BlinkCmpKindEnum                     = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
+        hi.BlinkCmpKindUnit                     = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
+        hi.BlinkCmpKindModule                   = { guifg = M.colors.base05, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = nil }
+        hi.BlinkCmpKindProperty                 = { guifg = M.colors.base08, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = nil }
+        hi.BlinkCmpKindField                    = { guifg = M.colors.base08, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm08, ctermbg = nil }
+        hi.BlinkCmpKindTypeParameter            = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
+        hi.BlinkCmpKindEnumMember               = { guifg = M.colors.base0A, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm0A, ctermbg = nil }
+        hi.BlinkCmpKindOperator                 = { guifg = M.colors.base05, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = nil }
+        hi.BlinkCmpKindSnippet                  = { guifg = M.colors.base04, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm04, ctermbg = nil }
+        hi.BlinkCmpSource                       = { guifg = M.colors.base04, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm04, ctermbg = nil }
+        hi.BlinkCmpGhostText                    = { guifg = M.colors.base03, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm03, ctermbg = nil }
+        hi.BlinkCmpDoc                          = { guifg = M.colors.base05, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
+        hi.BlinkCmpDocBorder                    = { guifg = M.colors.base05, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
+        hi.BlinkCmpDocSeparator                 = { guifg = M.colors.base03, guibg = nil, gui = nil, guisp = nil, ctermfg = M.colors.cterm03, ctermbg = nil }
+        hi.BlinkCmpDocCursorLine                = { guifg = nil, guibg = M.colors.base02, gui = nil, guisp = nil, ctermfg = nil, ctermbg = M.colors.cterm02 }
+        hi.BlinkCmpSignatureHelp                = { guifg = M.colors.base05, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
+        hi.BlinkCmpSignatureHelpBorder          = { guifg = M.colors.base05, guibg = M.colors.base00, gui = nil, guisp = nil, ctermfg = M.colors.cterm05, ctermbg = M.colors.cterm00 }
+        hi.BlinkCmpSignatureHelpActiveParameter = { guifg = M.colors.base0D, guibg = M.colors.base02, gui = nil, guisp = nil, ctermfg = M.colors.cterm0D, ctermbg = M.colors.cterm02 }
+    end
+
 
     if M.config.illuminate then
         hi.IlluminatedWordText  = { guifg = nil, guibg = nil, gui = 'underline', guisp = M.colors.base04, ctermfg = nil, ctermbg = nil }
@@ -745,6 +826,8 @@ function M.setup(colors, config)
         hi.DapUIStepOutNC = { guifg = M.colors.base0D, ctermfg = M.colors.cterm0D }
     end
 
+
+    override_diff_highlights(hi)
 
     vim.g.terminal_color_0  = M.colors.base00
     vim.g.terminal_color_1  = M.colors.base08
